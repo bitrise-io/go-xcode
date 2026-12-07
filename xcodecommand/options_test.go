@@ -26,6 +26,18 @@ func TestParse(t *testing.T) {
 			want: Options{{Kind: ValueOption, Name: "-packageAuthorizationProvider", Value: "netrc"}},
 		},
 		{
+			// xcodebuild requires their value: alone at the end it refuses them, and before a flag it
+			// takes that flag as the value (verified on Xcode 27.2)
+			name: "package registry flags always take a value",
+			args: []string{"-packageDependencySCMToRegistryTransformation", "useRegistryIdentity", "-packageAuthorizationProvider", "-quiet", "-defaultPackageRegistryURL"},
+			want: Options{
+				{Kind: ValueOption, Name: "-packageDependencySCMToRegistryTransformation", Value: "useRegistryIdentity"},
+				{Kind: ValueOption, Name: "-packageAuthorizationProvider", Value: "-quiet", tookFlag: true},
+				{Kind: Unknown, Name: "-defaultPackageRegistryURL"},
+			},
+			diags: []DiagnosticKind{MissingValue},
+		},
+		{
 			name: "flag followed by another flag is a switch",
 			args: []string{"-skipPackageSignatureValidation", "-quiet"},
 			want: Options{{Kind: Switch, Name: "-skipPackageSignatureValidation"}, {Kind: Switch, Name: "-quiet"}},

@@ -117,6 +117,7 @@ var freeFormValueFlags = []string{
 	"-testPlan", "-only-test-configuration", "-skip-test-configuration",
 	"-project", "-workspace", "-xcconfig", "-archivePath",
 	"-derivedDataPath", "-resultBundlePath", "-clonedSourcePackagesDirPath",
+	"-packageDependencySCMToRegistryTransformation", "-packageAuthorizationProvider", "-defaultPackageRegistryURL",
 	"-packageCachePath", "-exportPath", "-exportOptionsPlist", "-xctestrun", "-testProductsPath",
 	"-resultStreamPath", "-localizationPath", "-importPath", "-codesizeProfileOutputDir", "-test-enumeration-output-path",
 }
