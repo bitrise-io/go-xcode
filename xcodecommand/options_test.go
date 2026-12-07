@@ -26,6 +26,18 @@ func TestParse(t *testing.T) {
 			want: Options{{Kind: ValueOption, Name: "-packageAuthorizationProvider", Value: "netrc"}},
 		},
 		{
+			// xcodebuild requires their value: alone at the end it refuses them, and before a flag it
+			// takes that flag as the value (verified on Xcode 27.2)
+			name: "package registry flags always take a value",
+			args: []string{"-packageDependencySCMToRegistryTransformation", "useRegistryIdentity", "-packageAuthorizationProvider", "-quiet", "-defaultPackageRegistryURL"},
+			want: Options{
+				{Kind: ValueOption, Name: "-packageDependencySCMToRegistryTransformation", Value: "useRegistryIdentity"},
+				{Kind: ValueOption, Name: "-packageAuthorizationProvider", Value: "-quiet", tookFlag: true},
+				{Kind: Unknown, Name: "-defaultPackageRegistryURL"},
+			},
+			diags: []DiagnosticKind{MissingValue},
+		},
+		{
 			name: "flag followed by another flag is a switch",
 			args: []string{"-skipPackageSignatureValidation", "-quiet"},
 			want: Options{{Kind: Switch, Name: "-skipPackageSignatureValidation"}, {Kind: Switch, Name: "-quiet"}},
@@ -85,6 +97,19 @@ func TestParse(t *testing.T) {
 				{Kind: BuildSetting, Name: "OTHER_LDFLAGS", Value: ""},
 				{Kind: BuildSetting, Name: "OTHER_SWIFT_FLAGS", Value: "-D A=B"},
 			},
+		},
+		{
+			// xcodebuild ignores the condition: it splits at the first "=" and drops the "[..."
+			// part of the name. The argument is kept as written.
+			name: "build settings with a condition set the plain setting, and are reported",
+			args: []string{"PRODUCT_BUNDLE_IDENTIFIER[sdk=iphoneos*]=com.example.app", "OTHER_SWIFT_FLAGS[sdk=iphoneos*][arch=arm64]=-D A", "INFOPLIST_KEY_A[x]=y", "INFOPLIST_KEY_C[sdk=iphoneos*]"},
+			want: Options{
+				{Kind: BuildSetting, Name: "PRODUCT_BUNDLE_IDENTIFIER", Value: "iphoneos*]=com.example.app", verbatim: "PRODUCT_BUNDLE_IDENTIFIER[sdk=iphoneos*]=com.example.app"},
+				{Kind: BuildSetting, Name: "OTHER_SWIFT_FLAGS", Value: "iphoneos*][arch=arm64]=-D A", verbatim: "OTHER_SWIFT_FLAGS[sdk=iphoneos*][arch=arm64]=-D A"},
+				{Kind: BuildSetting, Name: "INFOPLIST_KEY_A", Value: "y", verbatim: "INFOPLIST_KEY_A[x]=y"},
+				{Kind: BuildSetting, Name: "INFOPLIST_KEY_C", Value: "iphoneos*]", verbatim: "INFOPLIST_KEY_C[sdk=iphoneos*]"},
+			},
+			diags: []DiagnosticKind{ConditionalBuildSetting, ConditionalBuildSetting, ConditionalBuildSetting, ConditionalBuildSetting},
 		},
 		{
 			name: "build action",
