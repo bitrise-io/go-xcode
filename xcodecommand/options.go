@@ -29,8 +29,9 @@ type Option struct {
 	Kind     Kind
 	Name     string
 	Value    string
-	tookFlag bool // a value flag that took the next flag as its value, as xcodebuild does
-	fallback bool // a Step default, marked by appendDefault: a copy in the additional options replaces it
+	tookFlag bool   // a value flag that took the next flag as its value, as xcodebuild does
+	verbatim string // a conditional build setting as the user wrote it; Name and Value are what xcodebuild sets
+	fallback bool   // a Step default, marked by appendDefault: a copy in the additional options replaces it
 }
 
 // String renders the option as it appears on the command line.
@@ -41,6 +42,9 @@ func (o Option) String() string {
 // args is the option as xcodebuild arguments: one for a switch, an action or a joined
 // form, two for a flag with a value.
 func (o Option) args() []string {
+	if o.verbatim != "" {
+		return []string{o.verbatim}
+	}
 	switch o.Kind {
 	case ValueOption:
 		return []string{o.Name, o.Value}
@@ -90,6 +94,12 @@ var (
 	// first "=" like xcodebuild, so OTHER_SWIFT_FLAGS=-D A=B keeps "-D A=B".
 	// Not generic/platform=iOS: "/" is not a setting name, that is a -destination value.
 	buildSettingPattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*=`)
+	// PRODUCT_BUNDLE_IDENTIFIER[sdk=iphoneos*]=com.example.app: a setting with a condition,
+	// which xcodebuild does not apply on the command line. It splits at the first "=" and
+	// drops the "[..." part of the name, so this sets PRODUCT_BUNDLE_IDENTIFIER to
+	// "iphoneos*]=com.example.app" for every build (verified on Xcode 27.0 and 27.2).
+	// go-xcode v1 and the released steps passed it on verbatim without a warning.
+	conditionalSettingPattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*\[[^=]*=`)
 	// -quiet, -only-testing, -test-repetition-relaunch-enabled, -UseModernBuildSystem;
 	// not "-" or "-:x", nor "-sdk macosx" quoted as one argument.
 	flagNamePattern = regexp.MustCompile(`^-[A-Za-z0-9][A-Za-z0-9_.-]*$`)
@@ -140,6 +150,11 @@ func parse(args []string) Options {
 			// CODE_SIGNING_ALLOWED=NO
 			name, value, _ := strings.Cut(arg, "=")
 			opts = append(opts, Option{Kind: BuildSetting, Name: name, Value: value})
+		case conditionalSettingPattern.MatchString(arg):
+			// PRODUCT_BUNDLE_IDENTIFIER[sdk=iphoneos*]=com.example.app
+			left, value, _ := strings.Cut(arg, "=")
+			name, _, _ := strings.Cut(left, "[")
+			opts = append(opts, Option{Kind: BuildSetting, Name: name, Value: value, verbatim: arg})
 		case slices.Contains(knownActions, arg):
 			// clean
 			opts = append(opts, Option{Kind: Action, Name: arg})

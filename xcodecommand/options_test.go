@@ -87,6 +87,19 @@ func TestParse(t *testing.T) {
 			},
 		},
 		{
+			// xcodebuild ignores the condition: it splits at the first "=" and drops the "[..."
+			// part of the name. The argument is kept as written.
+			name: "build settings with a condition set the plain setting, and are reported",
+			args: []string{"PRODUCT_BUNDLE_IDENTIFIER[sdk=iphoneos*]=com.example.app", "OTHER_SWIFT_FLAGS[sdk=iphoneos*][arch=arm64]=-D A", "INFOPLIST_KEY_A[x]=y", "INFOPLIST_KEY_C[sdk=iphoneos*]"},
+			want: Options{
+				{Kind: BuildSetting, Name: "PRODUCT_BUNDLE_IDENTIFIER", Value: "iphoneos*]=com.example.app", verbatim: "PRODUCT_BUNDLE_IDENTIFIER[sdk=iphoneos*]=com.example.app"},
+				{Kind: BuildSetting, Name: "OTHER_SWIFT_FLAGS", Value: "iphoneos*][arch=arm64]=-D A", verbatim: "OTHER_SWIFT_FLAGS[sdk=iphoneos*][arch=arm64]=-D A"},
+				{Kind: BuildSetting, Name: "INFOPLIST_KEY_A", Value: "y", verbatim: "INFOPLIST_KEY_A[x]=y"},
+				{Kind: BuildSetting, Name: "INFOPLIST_KEY_C", Value: "iphoneos*]", verbatim: "INFOPLIST_KEY_C[sdk=iphoneos*]"},
+			},
+			diags: []DiagnosticKind{ConditionalBuildSetting, ConditionalBuildSetting, ConditionalBuildSetting, ConditionalBuildSetting},
+		},
+		{
 			name: "build action",
 			args: []string{"clean"},
 			want: Options{{Kind: Action, Name: "clean"}},

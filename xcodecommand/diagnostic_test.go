@@ -141,6 +141,14 @@ func TestDiagnosticMessages(t *testing.T) {
 			},
 		},
 		{
+			name:   "conditional build setting",
+			user:   []string{"PRODUCT_BUNDLE_IDENTIFIER[sdk=iphoneos*]=com.example.app"},
+			policy: archivePolicy,
+			want: []string{
+				`"PRODUCT_BUNDLE_IDENTIFIER[sdk=iphoneos*]=com.example.app" has a condition, which xcodebuild does not apply on the command line. It sets PRODUCT_BUNDLE_IDENTIFIER to "iphoneos*]=com.example.app" for every build. Put the setting in an xcconfig file, where conditions work, or remove it.`,
+			},
+		},
+		{
 			name:   "policy and step input",
 			user:   []string{"-exportArchive", "-test-iterations", "2", "-testPlan", "Full", "clean", "-allowProvisioningUpdates"},
 			policy: archivePolicy,

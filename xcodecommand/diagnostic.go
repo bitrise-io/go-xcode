@@ -18,14 +18,15 @@ type DiagnosticKind int
 
 // Diagnostic kinds.
 const (
-	MissingValue          DiagnosticKind = iota // a value flag with no value; xcodebuild takes the next flag as its value
-	RejectedOption                              // a mode switch, or a flag of another action; xcodebuild ignores it here
-	ActionInOptions                             // a build action; the command owns its action list
-	SuspiciousUserDefault                       // a -name=value xcodebuild reads as a user default and ignores: a build setting with a dash, a flag quoted with its value, a flag written with "="
-	PreferStepInput                             // a flag a Step input renders; use the input
-	Override                                    // informational: a default or build setting yielded to the user's
-	RedundantOption                             // informational: identical to what the command already sets
-	LeftOut                                     // informational: options a preparatory command leaves out, all named in the message; Option is the first
+	MissingValue            DiagnosticKind = iota // a value flag with no value; xcodebuild takes the next flag as its value
+	RejectedOption                                // a mode switch, or a flag of another action; xcodebuild ignores it here
+	ActionInOptions                               // a build action; the command owns its action list
+	SuspiciousUserDefault                         // a -name=value xcodebuild reads as a user default and ignores: a build setting with a dash, a flag quoted with its value, a flag written with "="
+	PreferStepInput                               // a flag a Step input renders; use the input
+	Override                                      // informational: a default or build setting yielded to the user's
+	RedundantOption                               // informational: identical to what the command already sets
+	LeftOut                                       // informational: options a preparatory command leaves out, all named in the message; Option is the first
+	ConditionalBuildSetting                       // a build setting with a [condition]; xcodebuild ignores the condition and sets the plain setting to a garbled value
 )
 
 // Diagnostic is one finding about the additional options, for the step log. It is
@@ -68,6 +69,9 @@ func (opts Options) Diagnostics() []Diagnostic {
 		case o.tookFlag:
 			// -derivedDataPath -quiet: xcodebuild takes -quiet as the path and the switch is lost
 			diagnostics = append(diagnostics, report(MissingValue, o, "%q has no value, so xcodebuild takes %q as its value and that flag does not apply. Add a value, or remove it.", o.Name, o.Value))
+		case o.Kind == BuildSetting && o.verbatim != "":
+			// PRODUCT_BUNDLE_IDENTIFIER[sdk=iphoneos*]=x sets PRODUCT_BUNDLE_IDENTIFIER to "iphoneos*]=x"
+			diagnostics = append(diagnostics, report(ConditionalBuildSetting, o, "%q has a condition, which xcodebuild does not apply on the command line. It sets %s to %q for every build. Put the setting in an xcconfig file, where conditions work, or remove it.", o, o.Name, o.Value))
 		case o.Kind == UserDefault && upperCaseFlag.MatchString(o.Name):
 			// -ENABLE_BITCODE=NO: the user meant ENABLE_BITCODE=NO
 			setting := o.Name[1:] + "=" + shellQuoted(o.Value)
