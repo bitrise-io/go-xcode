@@ -30,6 +30,11 @@ func TestArchive(t *testing.T) {
 			want:   []string{"archive", "-workspace", "App.xcworkspace", "-scheme", "App"},
 		},
 		{
+			name:   "the step's -destination is used without a user -destination",
+			params: ArchiveParams{Destination: "generic/platform=iOS", AdditionalOptions: additional("-quiet")},
+			want:   []string{"archive", "-destination", "generic/platform=iOS", "-quiet"},
+		},
+		{
 			// The step's -destination is a default: the user's replaces it.
 			name:   "a user -destination replaces the step's default",
 			params: ArchiveParams{Destination: "generic/platform=iOS", AdditionalOptions: additional("-destination", "generic/platform=tvOS")},
