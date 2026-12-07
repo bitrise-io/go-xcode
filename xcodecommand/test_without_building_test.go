@@ -82,7 +82,6 @@ func TestTestWithoutBuilding(t *testing.T) {
 }
 
 func TestTestWithoutBuilding_XCTestRunOrScheme(t *testing.T) {
-	// xcodebuild: "Cannot use -xctestrun with -project, -workspace or -scheme options."
 	_, err := TestWithoutBuilding(TestWithoutBuildingParams{XCTestRun: "a.xctestrun", ProjectPath: "App.xcodeproj", Scheme: "App"})
 	require.EqualError(t, err, "test-without-building runs an xctestrun or a scheme, not both")
 

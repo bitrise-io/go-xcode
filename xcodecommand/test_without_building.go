@@ -7,7 +7,7 @@ import "errors"
 // bundles xcodebuild finds in the build root (Scheme, with ProjectPath and TestPlan), not
 // both. Zero-valued fields are omitted.
 type TestWithoutBuildingParams struct {
-	XCTestRun                      string // the .xctestrun file build-for-testing produced
+	XCTestRun                      string
 	ProjectPath                    string // .xcodeproj, .xcworkspace or a Swift package (no flag; run in its directory)
 	Scheme                         string
 	TestPlan                       string
@@ -31,8 +31,6 @@ func TestWithoutBuilding(params TestWithoutBuildingParams) (Command, error) {
 	case params.XCTestRun == "" && params.Scheme == "":
 		return Command{}, errors.New("test-without-building needs an xctestrun or a scheme")
 	}
-	// -xctestrun App.xctestrun: test-without-building -xctestrun App.xctestrun -destination ...
-	// a scheme, as test renders it: -project App.xcodeproj -scheme App test-without-building ...
 	opts := containerOptions(params.ProjectPath)
 	opts = appendValue(opts, "-scheme", params.Scheme)
 	opts = append(opts, Option{Kind: Action, Name: ActionTestWithoutBuilding})

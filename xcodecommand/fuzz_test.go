@@ -87,8 +87,6 @@ func FuzzAdditionalOptions(f *testing.F) {
 				checkFindings(t, cmd.Diagnostics(), cmd.Args(), opts)
 			}
 
-			// Package resolution: the options that apply are forwarded in order, the rest make
-			// one note.
 			cmd, err := ResolvePackages(ResolvePackagesParams{ProjectPath: "App.xcodeproj", AdditionalOptions: opts})
 			require.NoError(t, err)
 			kept := opts.Filter(func(o Option) bool {
@@ -126,7 +124,6 @@ func checkFindings(t *testing.T, diagnostics []Diagnostic, args []string, user O
 	}
 }
 
-// endsWith says whether args ends with tail.
 func endsWith(args, tail []string) bool {
 	return len(tail) <= len(args) && slices.Equal(args[len(args)-len(tail):], tail)
 }
