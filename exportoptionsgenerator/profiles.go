@@ -1,10 +1,6 @@
 package exportoptionsgenerator
 
-import (
-	"github.com/bitrise-io/go-utils/v2/log"
-	"github.com/bitrise-io/go-utils/v2/pathutil"
-	"github.com/bitrise-io/go-xcode/v2/profileutil"
-)
+import "github.com/bitrise-io/go-xcode/v2/profileutil"
 
 // ProvisioningProfileProvider can list profile infos.
 type ProvisioningProfileProvider interface {
@@ -17,7 +13,7 @@ type LocalProvisioningProfileProvider struct {
 }
 
 // NewLocalProvisioningProfileProvider ...
-func NewLocalProvisioningProfileProvider(profileReader profileutil.ProfileReader, _ pathutil.PathProvider, _ log.Logger) LocalProvisioningProfileProvider {
+func NewLocalProvisioningProfileProvider(profileReader profileutil.ProfileReader) LocalProvisioningProfileProvider {
 	return LocalProvisioningProfileProvider{
 		profileReader: profileReader,
 	}

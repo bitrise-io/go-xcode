@@ -24,6 +24,11 @@ func TestCreateSelectableCodeSignGroups(t *testing.T) {
 		DeveloperCertificates: []certificateutil.CertificateInfoModel{certDev},
 	}
 
+	managedProfileDev := profileDev
+	managedProfileDev.Name = "iOS Team Provisioning Profile: io.bitrise.testapp"
+	managedExtensionProfileDev := managedProfileDev
+	managedExtensionProfileDev.BundleID = "io.bitrise.testapp.extension"
+
 	tests := []struct {
 		name         string
 		certificates []certificateutil.CertificateInfoModel
@@ -95,6 +100,29 @@ func TestCreateSelectableCodeSignGroups(t *testing.T) {
 			bundleIDs: []string{"io.bitrise.testapp"},
 			filter:    codesigngroup.CreateExportMethodSelectableCodeSignGroupFilter(exportoptions.MethodAdHoc),
 			want:      []codesigngroup.SelectableCodeSignGroup(nil),
+		},
+		{
+			name:         "filter out Xcode managed profiles, keep the group",
+			certificates: []certificateutil.CertificateInfoModel{certDev},
+			profiles:     []profileutil.ProvisioningProfileInfoModel{managedProfileDev, profileDev},
+			bundleIDs:    []string{"io.bitrise.testapp"},
+			filter:       codesigngroup.CreateNotXcodeManagedSelectableCodeSignGroupFilter(),
+			want: []codesigngroup.SelectableCodeSignGroup{
+				{
+					Certificate: certDev,
+					BundleIDProfilesMap: map[string][]profileutil.ProvisioningProfileInfoModel{
+						"io.bitrise.testapp": {profileDev},
+					},
+				},
+			},
+		},
+		{
+			name:         "drop the group if a bundle ID is left without a profile",
+			certificates: []certificateutil.CertificateInfoModel{certDev},
+			profiles:     []profileutil.ProvisioningProfileInfoModel{profileDev, managedExtensionProfileDev},
+			bundleIDs:    []string{"io.bitrise.testapp", "io.bitrise.testapp.extension"},
+			filter:       codesigngroup.CreateNotXcodeManagedSelectableCodeSignGroupFilter(),
+			want:         []codesigngroup.SelectableCodeSignGroup(nil),
 		},
 	}
 	for _, tt := range tests {

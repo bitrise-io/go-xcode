@@ -24,11 +24,6 @@ func (signGroup *Ios) Certificate() certificateutil.CertificateInfoModel {
 	return signGroup.certificate
 }
 
-// InstallerCertificate ...
-func (signGroup *Ios) InstallerCertificate() *certificateutil.CertificateInfoModel {
-	return nil
-}
-
 // BundleIDProfileMap ...
 func (signGroup *Ios) BundleIDProfileMap() map[string]profileutil.ProvisioningProfileInfoModel {
 	return signGroup.bundleIDProfileMap
