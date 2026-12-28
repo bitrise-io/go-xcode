@@ -12,7 +12,7 @@ import (
 
 // CodeSignGroupProvider ...
 type CodeSignGroupProvider interface {
-	DetermineCodesignGroup(certificates []certificateutil.CertificateInfoModel, profiles []profileutil.ProvisioningProfileInfoModel, defaultProfile *profileutil.ProvisioningProfileInfoModel, bundleIDEntitlementsMap map[string]plistutil.PlistData, exportMethod exportoptions.Method, teamID string, xcodeManaged bool) (*codesigngroup.Ios, error)
+	DetermineCodesignGroup(certificates []certificateutil.CertificateInfoModel, profiles []profileutil.ProvisioningProfileInfoModel, bundleIDEntitlementsMap map[string]plistutil.PlistData, exportMethod exportoptions.Method, teamID string, xcodeManaged bool) (*codesigngroup.Ios, error)
 }
 
 type codeSignGroupProvider struct {
@@ -29,7 +29,7 @@ func NewCodeSignGroupProvider(logger log.Logger) CodeSignGroupProvider {
 }
 
 // DetermineCodesignGroup ....
-func (g codeSignGroupProvider) DetermineCodesignGroup(certificates []certificateutil.CertificateInfoModel, profiles []profileutil.ProvisioningProfileInfoModel, defaultProfile *profileutil.ProvisioningProfileInfoModel, bundleIDEntitlementsMap map[string]plistutil.PlistData, exportMethod exportoptions.Method, teamID string, xcodeManaged bool) (*codesigngroup.Ios, error) {
+func (g codeSignGroupProvider) DetermineCodesignGroup(certificates []certificateutil.CertificateInfoModel, profiles []profileutil.ProvisioningProfileInfoModel, bundleIDEntitlementsMap map[string]plistutil.PlistData, exportMethod exportoptions.Method, teamID string, xcodeManaged bool) (*codesigngroup.Ios, error) {
 	g.logger.Println()
 	g.logger.Printf("Target Bundle ID - Entitlements map")
 	var bundleIDs []string
@@ -98,18 +98,6 @@ func (g codeSignGroupProvider) DetermineCodesignGroup(certificates []certificate
 
 		g.logger.Debugf("\nGroups after filtering for NON Xcode managed profiles:")
 		g.logger.Debugf("%s", g.printer.ListToDebugString(codeSignGroups))
-	}
-
-	if teamID == "" && defaultProfile != nil {
-		g.logger.Debugf("\ndefault profile: %v\n", defaultProfile)
-		filteredCodeSignGroups := codesigngroup.Filter(codeSignGroups,
-			codesigngroup.CreateExcludeProfileNameSelectableCodeSignGroupFilter(defaultProfile.Name))
-		if len(filteredCodeSignGroups) > 0 {
-			codeSignGroups = filteredCodeSignGroups
-			g.logger.Printf("Removed default profile '%s' from code signing groups", defaultProfile.Name)
-			g.logger.Debugf("\nGroups after removing default profile:")
-			g.logger.Debugf("%s", g.printer.ListToDebugString(codeSignGroups))
-		}
 	}
 
 	var iosCodeSignGroups []codesigngroup.Ios

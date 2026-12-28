@@ -584,7 +584,3 @@ type MockProvisioningProfileProvider struct {
 func (p MockProvisioningProfileProvider) ListProvisioningProfiles() ([]profileutil.ProvisioningProfileInfoModel, error) {
 	return p.profileInfos, nil
 }
-
-func (p MockProvisioningProfileProvider) GetDefaultProvisioningProfile() (profileutil.ProvisioningProfileInfoModel, error) {
-	return profileutil.ProvisioningProfileInfoModel{}, nil
-}

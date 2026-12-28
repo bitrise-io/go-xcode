@@ -41,13 +41,12 @@ type ExportOptionsGenerator struct {
 
 // New constructs a new ExportOptionsGenerator.
 func New(xcodeVersionReader xcodeversion.Reader, logger log.Logger) ExportOptionsGenerator {
-	pathProvider := pathutil.NewPathProvider()
 	profileReader := profileutil.NewProfileReader(logger, fileutil.NewFileManager(), pathutil.NewPathModifier(), pathutil.NewPathProvider())
 
 	return ExportOptionsGenerator{
 		xcodeVersionReader:    xcodeVersionReader,
 		certificateProvider:   NewLocalCodesignIdentityProvider(),
-		profileProvider:       NewLocalProvisioningProfileProvider(profileReader, pathProvider, logger),
+		profileProvider:       NewLocalProvisioningProfileProvider(profileReader),
 		codeSignGroupProvider: NewCodeSignGroupProvider(logger),
 		logger:                logger,
 	}
@@ -144,13 +143,7 @@ func (g ExportOptionsGenerator) determineCodesignGroup(bundleIDEntitlementsMap m
 		return nil, fmt.Errorf("failed to get installed provisioning profiles: %w", err)
 	}
 
-	var defaultProfile *profileutil.ProvisioningProfileInfoModel
-	prof, err := g.profileProvider.GetDefaultProvisioningProfile()
-	if err == nil {
-		defaultProfile = &prof
-	}
-
-	return g.codeSignGroupProvider.DetermineCodesignGroup(certs, profs, defaultProfile, bundleIDEntitlementsMap, exportMethod, teamID, xcodeManaged)
+	return g.codeSignGroupProvider.DetermineCodesignGroup(certs, profs, bundleIDEntitlementsMap, exportMethod, teamID, xcodeManaged)
 }
 
 // determineIcloudContainerEnvironment calculates the value of iCloudContainerEnvironment.

@@ -27,63 +27,17 @@ func Filter(groups []SelectableCodeSignGroup, filterFunc SelectableCodeSignGroup
 
 // CreateEntitlementsSelectableCodeSignGroupFilter ...
 func CreateEntitlementsSelectableCodeSignGroupFilter(bundleIDEntitlementsMap map[string]plistutil.PlistData) SelectableCodeSignGroupFilter {
-	return func(group *SelectableCodeSignGroup) bool {
-		filteredBundleIDProfilesMap := map[string][]profileutil.ProvisioningProfileInfoModel{}
-
-		for bundleID, profiles := range group.BundleIDProfilesMap {
-			var filteredProfiles []profileutil.ProvisioningProfileInfoModel
-
-			for _, profile := range profiles {
-				missingEntitlements := profileutil.MatchTargetAndProfileEntitlements(bundleIDEntitlementsMap[bundleID], profile.Entitlements, profile.Type)
-				if len(missingEntitlements) == 0 {
-					filteredProfiles = append(filteredProfiles, profile)
-				}
-			}
-
-			if len(filteredProfiles) == 0 {
-				break
-			}
-
-			filteredBundleIDProfilesMap[bundleID] = filteredProfiles
-		}
-
-		if len(filteredBundleIDProfilesMap) == len(group.BundleIDProfilesMap) {
-			group.BundleIDProfilesMap = filteredBundleIDProfilesMap
-			return true
-		}
-
-		return false
-	}
+	return createProfileFilter(func(bundleID string, profile profileutil.ProvisioningProfileInfoModel) bool {
+		missingEntitlements := profileutil.MatchTargetAndProfileEntitlements(bundleIDEntitlementsMap[bundleID], profile.Entitlements, profile.Type)
+		return len(missingEntitlements) == 0
+	})
 }
 
 // CreateExportMethodSelectableCodeSignGroupFilter ...
 func CreateExportMethodSelectableCodeSignGroupFilter(exportMethod exportoptions.Method) SelectableCodeSignGroupFilter {
-	return func(group *SelectableCodeSignGroup) bool {
-		filteredBundleIDProfilesMap := map[string][]profileutil.ProvisioningProfileInfoModel{}
-
-		for bundleID, profiles := range group.BundleIDProfilesMap {
-			var filteredProfiles []profileutil.ProvisioningProfileInfoModel
-
-			for _, profile := range profiles {
-				if profile.ExportType == exportMethod {
-					filteredProfiles = append(filteredProfiles, profile)
-				}
-			}
-
-			if len(filteredProfiles) == 0 {
-				break
-			}
-
-			filteredBundleIDProfilesMap[bundleID] = filteredProfiles
-		}
-
-		if len(filteredBundleIDProfilesMap) == len(group.BundleIDProfilesMap) {
-			group.BundleIDProfilesMap = filteredBundleIDProfilesMap
-			return true
-		}
-
-		return false
-	}
+	return createProfileFilter(func(_ string, profile profileutil.ProvisioningProfileInfoModel) bool {
+		return profile.ExportType == exportMethod
+	})
 }
 
 // CreateTeamSelectableCodeSignGroupFilter ...
@@ -95,90 +49,32 @@ func CreateTeamSelectableCodeSignGroupFilter(teamID string) SelectableCodeSignGr
 
 // CreateNotXcodeManagedSelectableCodeSignGroupFilter ...
 func CreateNotXcodeManagedSelectableCodeSignGroupFilter() SelectableCodeSignGroupFilter {
-	return func(group *SelectableCodeSignGroup) bool {
-		filteredBundleIDProfilesMap := map[string][]profileutil.ProvisioningProfileInfoModel{}
-
-		for bundleID, profiles := range group.BundleIDProfilesMap {
-			var filteredProfiles []profileutil.ProvisioningProfileInfoModel
-
-			for _, profile := range profiles {
-				if !profile.IsXcodeManaged() {
-					filteredProfiles = append(filteredProfiles, profile)
-				}
-			}
-
-			if len(filteredProfiles) == 0 {
-				break
-			}
-
-			filteredBundleIDProfilesMap[bundleID] = filteredProfiles
-		}
-
-		if len(filteredBundleIDProfilesMap) == len(group.BundleIDProfilesMap) {
-			group.BundleIDProfilesMap = filteredBundleIDProfilesMap
-			return true
-		}
-
-		return false
-	}
+	return createProfileFilter(func(_ string, profile profileutil.ProvisioningProfileInfoModel) bool {
+		return !profile.IsXcodeManaged()
+	})
 }
 
-// CreateXcodeManagedSelectableCodeSignGroupFilter ...
-func CreateXcodeManagedSelectableCodeSignGroupFilter() SelectableCodeSignGroupFilter {
+// createProfileFilter keeps only the matching profiles of a group and rejects the group if any bundle ID is left without a profile.
+func createProfileFilter(matches func(bundleID string, profile profileutil.ProvisioningProfileInfoModel) bool) SelectableCodeSignGroupFilter {
 	return func(group *SelectableCodeSignGroup) bool {
 		filteredBundleIDProfilesMap := map[string][]profileutil.ProvisioningProfileInfoModel{}
 
 		for bundleID, profiles := range group.BundleIDProfilesMap {
 			var filteredProfiles []profileutil.ProvisioningProfileInfoModel
-
 			for _, profile := range profiles {
-				if profile.IsXcodeManaged() {
+				if matches(bundleID, profile) {
 					filteredProfiles = append(filteredProfiles, profile)
 				}
 			}
 
 			if len(filteredProfiles) == 0 {
-				break
+				return false
 			}
 
 			filteredBundleIDProfilesMap[bundleID] = filteredProfiles
 		}
 
-		if len(filteredBundleIDProfilesMap) == len(group.BundleIDProfilesMap) {
-			group.BundleIDProfilesMap = filteredBundleIDProfilesMap
-			return true
-		}
-
-		return false
-	}
-}
-
-// CreateExcludeProfileNameSelectableCodeSignGroupFilter ...
-func CreateExcludeProfileNameSelectableCodeSignGroupFilter(name string) SelectableCodeSignGroupFilter {
-	return func(group *SelectableCodeSignGroup) bool {
-		filteredBundleIDProfilesMap := map[string][]profileutil.ProvisioningProfileInfoModel{}
-
-		for bundleID, profiles := range group.BundleIDProfilesMap {
-			var filteredProfiles []profileutil.ProvisioningProfileInfoModel
-
-			for _, profile := range profiles {
-				if profile.Name != name {
-					filteredProfiles = append(filteredProfiles, profile)
-				}
-			}
-
-			if len(filteredProfiles) == 0 {
-				break
-			}
-
-			filteredBundleIDProfilesMap[bundleID] = filteredProfiles
-		}
-
-		if len(filteredBundleIDProfilesMap) == len(group.BundleIDProfilesMap) {
-			group.BundleIDProfilesMap = filteredBundleIDProfilesMap
-			return true
-		}
-
-		return false
+		group.BundleIDProfilesMap = filteredBundleIDProfilesMap
+		return true
 	}
 }
