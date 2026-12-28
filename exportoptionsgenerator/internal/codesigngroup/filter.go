@@ -152,33 +152,3 @@ func CreateXcodeManagedSelectableCodeSignGroupFilter() SelectableCodeSignGroupFi
 		return false
 	}
 }
-
-// CreateExcludeProfileNameSelectableCodeSignGroupFilter ...
-func CreateExcludeProfileNameSelectableCodeSignGroupFilter(name string) SelectableCodeSignGroupFilter {
-	return func(group *SelectableCodeSignGroup) bool {
-		filteredBundleIDProfilesMap := map[string][]profileutil.ProvisioningProfileInfoModel{}
-
-		for bundleID, profiles := range group.BundleIDProfilesMap {
-			var filteredProfiles []profileutil.ProvisioningProfileInfoModel
-
-			for _, profile := range profiles {
-				if profile.Name != name {
-					filteredProfiles = append(filteredProfiles, profile)
-				}
-			}
-
-			if len(filteredProfiles) == 0 {
-				break
-			}
-
-			filteredBundleIDProfilesMap[bundleID] = filteredProfiles
-		}
-
-		if len(filteredBundleIDProfilesMap) == len(group.BundleIDProfilesMap) {
-			group.BundleIDProfilesMap = filteredBundleIDProfilesMap
-			return true
-		}
-
-		return false
-	}
-}

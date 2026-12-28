@@ -144,13 +144,7 @@ func (g ExportOptionsGenerator) determineCodesignGroup(bundleIDEntitlementsMap m
 		return nil, fmt.Errorf("failed to get installed provisioning profiles: %w", err)
 	}
 
-	var defaultProfile *profileutil.ProvisioningProfileInfoModel
-	prof, err := g.profileProvider.GetDefaultProvisioningProfile()
-	if err == nil {
-		defaultProfile = &prof
-	}
-
-	return g.codeSignGroupProvider.DetermineCodesignGroup(certs, profs, defaultProfile, bundleIDEntitlementsMap, exportMethod, teamID, xcodeManaged)
+	return g.codeSignGroupProvider.DetermineCodesignGroup(certs, profs, bundleIDEntitlementsMap, exportMethod, teamID, xcodeManaged)
 }
 
 // determineIcloudContainerEnvironment calculates the value of iCloudContainerEnvironment.

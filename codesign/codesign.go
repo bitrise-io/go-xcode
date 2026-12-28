@@ -494,7 +494,7 @@ func (m *Manager) createCodeSignAssetMap(appLayout autocodesign.AppLayout, certi
 
 	assetsByDistributionType := map[autocodesign.DistributionType]autocodesign.AppCodesignAssets{}
 	for _, distributionType := range distributionTypes {
-		signingAssets, err := provider.DetermineCodesignGroup(certificates, profiles, nil, bundleIDEntitlementsMap, exportoptions.Method(distributionType), m.opts.TeamID, true)
+		signingAssets, err := provider.DetermineCodesignGroup(certificates, profiles, bundleIDEntitlementsMap, exportoptions.Method(distributionType), m.opts.TeamID, true)
 		if err != nil || signingAssets == nil {
 			if err == nil {
 				err = errors.New("no signing assets found")
@@ -532,7 +532,7 @@ func (m *Manager) createCodeSignAssetMap(appLayout autocodesign.AppLayout, certi
 			uiTestTargetBundleIDEntitlementsMap[bundleID] = plistutil.PlistData{}
 		}
 
-		uiTestSigningAssets, err := provider.DetermineCodesignGroup(certificates, profiles, nil, uiTestTargetBundleIDEntitlementsMap, exportoptions.Method(autocodesign.Development), m.opts.TeamID, true)
+		uiTestSigningAssets, err := provider.DetermineCodesignGroup(certificates, profiles, uiTestTargetBundleIDEntitlementsMap, exportoptions.Method(autocodesign.Development), m.opts.TeamID, true)
 		if err != nil || uiTestSigningAssets == nil {
 			if err == nil {
 				err = errors.New("no signing assets found for UITest targets")
